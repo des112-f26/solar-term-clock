@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>二十四节气钟 · Solar Term Clock</title>
+<meta name="description" content="A 24-hour clock where every hour is one of the 24 Chinese solar terms. 二十四节气钟：一天二十四小时，每小时一个节气。">
+<meta name="theme-color" content="#1b2340">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="节气钟">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&amp;family=Inter:wght@400;500;600;700&amp;family=Ma+Shan+Zheng&amp;family=Noto+Serif+SC:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="stage" aria-label="二十四节气钟 Solar Term Clock">
+  <div id="app"></div>
+</main>
+<noscript><p class="noscript">This clock needs JavaScript to run. 请启用 JavaScript 以使用二十四节气钟。</p></noscript>
+<template id="clock-template">
+<div lang="{{lang}}" style="width: {{W}}px; height: {{H}}px; overflow: hidden; position: relative; background: {{bgGrad}}; color: {{fg}}; user-select: {{userSelect}}; -webkit-user-select: {{userSelect}}; font-family: {{baseFont}}; font-weight: {{baseWeight}}; font-synthesis: none; transition: color 2s ease">
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; pointer-events: none">
+  <div style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; background: {{dialBg}}; transition: background 2s ease"></div>
+  <svg width="{{W}}" height="{{H}}" viewBox="0 0 {{W}} {{H}}" style="position: absolute; left: 0; top: 0">
+    <path d="{{sky.lines}}" fill="none" stroke="{{sky.lineColor}}" stroke-width="1" stroke-opacity="{{sky.lineOp}}" stroke-linecap="round"></path>
+    <path d="{{sky.dots}}" fill="{{sky.dotColor}}" fill-opacity="{{sky.dotOp}}"></path>
+  </svg>
+</div>
+<sc-if value="{{paper.show}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; pointer-events: none; opacity: {{paper.alpha}}">
+  <svg width="{{W}}" height="{{H}}" viewBox="0 0 {{W}} {{H}}" style="position: absolute; left: 0; top: 0; mix-blend-mode: multiply">
+    <defs>
+      <filter id="stcInkWash" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0045" numOctaves="4" seed="8"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.34  0 0 0 0 0.31  1.4 0 0 0 -0.62"></feColorMatrix></filter>
+      <filter id="stcFiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.42" numOctaves="2" seed="2"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.48  0 0 0 0 0.38  1.6 0 0 0 -0.95"></feColorMatrix></filter>
+      <filter id="stcSoft" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+      <filter id="stcSoftS" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="1.6"></feGaussianBlur></filter>
+      <linearGradient id="stcKarstFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93B3C0" stop-opacity="0.8"></stop><stop offset="1" stop-color="#B9CFD6" stop-opacity="0.2"></stop></linearGradient>
+      <linearGradient id="stcKarstMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E8F86" stop-opacity="0.9"></stop><stop offset="1" stop-color="#8DB3A6" stop-opacity="0.35"></stop></linearGradient>
+      <linearGradient id="stcKarstNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3C6B52" stop-opacity="1"></stop><stop offset="0.6" stop-color="#2F5A3E" stop-opacity="1"></stop><stop offset="1" stop-color="#5B8A55" stop-opacity="0.9"></stop></linearGradient>
+      <linearGradient id="stcField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C871"></stop><stop offset="1" stop-color="#86AD52"></stop></linearGradient>
+      <linearGradient id="stcMistBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F2EA" stop-opacity="0"></stop><stop offset="0.5" stop-color="#F4F2EA" stop-opacity="0.85"></stop><stop offset="1" stop-color="#F4F2EA" stop-opacity="0"></stop></linearGradient>
+      <linearGradient id="stcWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEBF0"></stop><stop offset="1" stop-color="#B7D2DC"></stop></linearGradient>
+      <linearGradient id="stcMtnFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{paper.mtn}}" stop-opacity="0.9"></stop><stop offset="1" stop-color="{{paper.mtn}}" stop-opacity="0"></stop></linearGradient>
+    </defs>
+    <rect width="{{W}}" height="{{H}}" filter="url(#stcInkWash)" opacity="0.5"></rect>
+    <rect width="{{W}}" height="{{H}}" filter="url(#stcFiber)" opacity="0.35"></rect>
+    <sc-if value="{{paper.sunShow}}" hint-placeholder-val="{{ false }}">
+      <circle cx="{{paper.sunX}}" cy="{{paper.sunY}}" r="{{paper.sunR}}" fill="#D9573F" opacity="0.5" filter="url(#stcSoft)"></circle>
+    </sc-if>
+    <sc-if value="{{paper.ridges}}" hint-placeholder-val="{{ true }}">
+      <path d="{{paper.far}}" fill="url(#stcMtnFade)" opacity="0.14" filter="url(#stcSoft)"></path>
+      <path d="{{paper.near}}" fill="url(#stcMtnFade)" opacity="0.24" filter="url(#stcSoft)"></path>
+    </sc-if>
+  </svg>
+</div>
+</sc-if>
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; pointer-events: none; overflow: hidden">
+  <svg width="{{wm.size}}" height="{{wm.size}}" viewBox="0 0 24 24" style="position: absolute; left: {{wm.x}}px; top: {{wm.y}}px; opacity: {{wm.washOp}}; filter: blur({{wm.blur}}px)"><path d="{{cur.icon}}" fill="none" stroke="{{wm.color}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  <svg width="{{wm.size}}" height="{{wm.size}}" viewBox="0 0 24 24" style="position: absolute; left: {{wm.x}}px; top: {{wm.y}}px; opacity: {{wm.lineOp}}"><path d="{{cur.icon}}" fill="none" stroke="{{wm.color}}" stroke-width="0.55" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<sc-if value="{{showStars}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; pointer-events: none; opacity: {{starAlpha}}">
+  <sc-for list="{{stars}}" as="st" hint-placeholder-count="60">
+    <span style="position: absolute; left: {{st.x}}px; top: {{st.y}}px; width: {{st.s}}px; height: {{st.s}}px; border-radius: 50%; background: #F6E3A8; opacity: {{st.o}}; box-shadow: 0 0 {{st.g}}px rgba(246,227,168,0.8)"></span>
+  </sc-for>
+  <sc-for list="{{sparkles}}" as="sp" hint-placeholder-count="6">
+    <svg width="{{sp.s}}" height="{{sp.s}}" viewBox="0 0 24 24" style="position: absolute; left: {{sp.x}}px; top: {{sp.y}}px; opacity: {{sp.o}}"><path d="M12 0C12.8 8 16 11.2 24 12C16 12.8 12.8 16 12 24C11.2 16 8 12.8 0 12C8 11.2 11.2 8 12 0Z" fill="#FFF3C9"></path></svg>
+  </sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isClock}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; height: {{H}}px; box-sizing: border-box; padding: {{L.pad}}; display: grid; grid-template-columns: {{L.gCols}}; grid-template-rows: {{L.gRows}}; grid-template-areas: {{L.areas}}; column-gap: {{L.colGap}}px; row-gap: {{L.rowGap}}px">
+  <sc-if value="{{notMobile}}" hint-placeholder-val="{{ true }}">
+  <header style="grid-area: head; align-self: start; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 0 10px">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 4px">
+      <div style="font-family: {{cnFont}}; font-size: {{L.titleSize}}px; font-weight: {{medWeight}}; letter-spacing: {{titleSpacing}}; line-height: 1.1; white-space: nowrap">{{t.title}}</div>
+      <div style="font-size: {{L.small}}px; opacity: 0.85; white-space: nowrap">{{t.tagline}}</div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; text-align: right">
+      <div role="group" aria-label="{{t.langLabel}}" style="display: flex; padding: 3px; border-radius: 999px; border: 1.5px solid {{fg}}">
+        <button type="button" onClick="{{setZh}}" aria-pressed="{{isZh}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{zhBg}}; color: {{zhFg}}; font-family: {{cnFont}}; font-size: 14px; font-weight: 600; cursor: pointer">中文</button>
+        <button type="button" onClick="{{setEn}}" aria-pressed="{{isEn}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{enBg}}; color: {{enFg}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">EN</button>
+      </div>
+      <div style="font-size: {{L.dateSize}}px; font-weight: 600; white-space: nowrap">{{dateStr}}</div>
+      <div style="font-size: {{L.small}}px; opacity: 0.85; white-space: nowrap">{{seasonStr}}</div>
+    </div>
+  </header>
+  </sc-if>
+  <sc-if value="{{isMobile}}" hint-placeholder-val="{{ false }}">
+  <header style="grid-area: head; align-self: start; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <div style="min-width: 0; font-family: {{cnFont}}; font-size: {{L.titleSize}}px; font-weight: {{medWeight}}; letter-spacing: {{titleSpacing}}; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</div>
+        <div role="group" aria-label="{{t.langLabel}}" style="display: flex; flex-shrink: 0; padding: 3px; border-radius: 999px; border: 1.5px solid {{fg}}">
+        <button type="button" onClick="{{setZh}}" aria-pressed="{{isZh}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{zhBg}}; color: {{zhFg}}; font-family: {{cnFont}}; font-size: 14px; font-weight: 600; cursor: pointer">中文</button>
+        <button type="button" onClick="{{setEn}}" aria-pressed="{{isEn}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{enBg}}; color: {{enFg}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">EN</button>
+      </div>
+    </div>
+    <div style="font-size: {{L.small}}px; opacity: 0.85">{{t.tagline}}</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: {{L.small}}px">
+      <span style="font-weight: 600">{{dateStr}}</span>
+      <span style="opacity: 0.85">{{seasonStr}}</span>
+    </div>
+  </header>
+  </sc-if>
+
+  <div role="slider" tabindex="0" aria-label="{{t.dragLabel}}" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="{{scrubVal}}" aria-valuetext="{{hhmm}}" onPointerDown="{{dragStart}}" onPointerMove="{{dragMove}}" onPointerUp="{{dragEnd}}" onPointerCancel="{{dragEnd}}" onKeyDown="{{dragKey}}" style="grid-area: wheel; position: relative; width: {{L.wheelBox}}px; height: {{L.wheelBox}}px; justify-self: center; align-self: center; cursor: {{dragCursor}}; touch-action: none; user-select: none; -webkit-user-select: none; outline-offset: 6px; border-radius: 50%">
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 760px; height: 760px; transform: scale({{L.wheelScale}}); transform-origin: 0 0">
+    <div style="position: absolute; left: 0; top: 0; width: 760px; height: 760px; box-sizing: border-box; border-radius: 50%; background: {{bezel}}; border: 1px solid {{line}}"></div>
+    <sc-for list="{{bezelNums}}" as="b" hint-placeholder-count="24">
+      <span style="position: absolute; left: {{b.x}}px; top: {{b.y}}px; width: {{b.sz}}px; height: {{b.sz}}px; margin: -{{b.half}}px 0 0 -{{b.half}}px; border-radius: 50%; background: {{b.bg}}; color: {{b.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: {{b.font}}px; font-weight: {{b.weight}}; font-variant-numeric: tabular-nums">{{b.num}}</span>
+    </sc-for>
+    <div style="position: absolute; left: 40px; top: 40px; width: 680px; height: 680px; border-radius: 50%; overflow: hidden; box-shadow: 0 14px 40px rgba(20,15,10,0.28), 0 0 0 4px #FBF7EF">
+      <sc-for list="{{wedges}}" as="w" hint-placeholder-count="24">
+        <div style="position: absolute; left: 0; top: 0; width: 680px; height: 680px; clip-path: {{w.clip}}; background: {{w.bg}}"></div>
+      </sc-for>
+      <sc-for list="{{art}}" as="a" hint-placeholder-count="24">
+        <svg aria-hidden="true" width="680" height="680" viewBox="0 0 680 680" style="position: absolute; left: 0; top: 0; clip-path: {{a.clip}}"><path d="{{a.d0}}" fill="{{a.f0}}" fill-opacity="{{a.o0}}"></path><path d="{{a.d1}}" fill="{{a.f1}}" fill-opacity="{{a.o1}}"></path><path d="{{a.d2}}" fill="{{a.f2}}" fill-opacity="{{a.o2}}"></path><path d="{{a.d3}}" fill="{{a.f3}}" fill-opacity="{{a.o3}}"></path><path d="{{a.d4}}" fill="{{a.f4}}" fill-opacity="{{a.o4}}"></path><path d="{{a.d5}}" fill="{{a.f5}}" fill-opacity="{{a.o5}}"></path><path d="{{a.line}}" fill="none" stroke="{{a.stroke}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </sc-for>
+      <svg aria-hidden="true" width="680" height="680" style="position: absolute; left: 0; top: 0; mix-blend-mode: overlay; opacity: 0.75">
+        <filter id="stcMottle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="4" seed="11"></feTurbulence><feColorMatrix type="matrix" values="1.5 0 0 0 -0.25  1.5 0 0 0 -0.25  1.5 0 0 0 -0.25  0 0 0 0 1"></feColorMatrix></filter>
+        <rect width="680" height="680" filter="url(#stcMottle)"></rect>
+      </svg>
+      <svg aria-hidden="true" width="680" height="680" style="position: absolute; left: 0; top: 0; mix-blend-mode: overlay; opacity: 0.4">
+        <filter id="stcGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" stitchTiles="stitch"></feTurbulence><feColorMatrix type="matrix" values="1.3 0 0 0 -0.15  1.3 0 0 0 -0.15  1.3 0 0 0 -0.15  0 0 0 0 1"></feColorMatrix></filter>
+        <rect width="680" height="680" filter="url(#stcGrain)"></rect>
+      </svg>
+      <svg aria-hidden="true" width="680" height="680" style="position: absolute; left: 0; top: 0; opacity: 0.8">
+        <filter id="stcSpeck" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.16" numOctaves="1" seed="21"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.9  1 0 0 0 0"></feColorMatrix><feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 0 0 0 0 0 0 0 0 0.9"></feFuncA></feComponentTransfer></filter>
+        <rect width="680" height="680" filter="url(#stcSpeck)"></rect>
+      </svg>
+      <svg aria-hidden="true" width="680" height="680" style="position: absolute; left: 0; top: 0; mix-blend-mode: multiply; opacity: 0.35">
+        <filter id="stcSpeckDark" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.09" numOctaves="1" seed="5"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.22  0 0 0 0 0.12  1 0 0 0 0"></feColorMatrix><feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 0 1"></feFuncA></feComponentTransfer></filter>
+        <rect width="680" height="680" filter="url(#stcSpeckDark)"></rect>
+      </svg>
+      <div style="position: absolute; left: 0; top: 0; width: 680px; height: 680px; background: repeating-conic-gradient(from 0deg, rgba(251,247,239,0.8) 0deg 0.3deg, rgba(251,247,239,0) 0.3deg 15deg)"></div>
+      <div style="position: absolute; left: 0; top: 0; width: 680px; height: 680px; background: radial-gradient(circle 340px at 50% 50%, rgba(255,255,255,0) 82%, rgba(255,255,255,0.18) 96%, rgba(0,0,0,0.12) 100%)"></div>
+    </div>
+    <sc-for list="{{slots}}" as="slot" hint-placeholder-count="24">
+      <div>
+        <span aria-hidden="true" style="display: block; width: {{slot.isz}}px; height: {{slot.isz}}px; border-radius: 50%; overflow: hidden; background: {{slot.b.bg}}; box-shadow: 0 2px 5px rgba(0,0,0,0.16); flex-shrink: 0; position: absolute; left: {{slot.ix}}px; top: {{slot.iy}}px"><svg width="100%" height="100%" viewBox="-4.5 -4.5 33 33" style="display: block"><path d="{{slot.icon}}" fill="none" stroke="#1E1E1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <span style="position: absolute; left: {{slot.lx}}px; top: {{slot.ly}}px; transform: translate(-50%, -50%) rotate({{slot.rot}}deg); writing-mode: {{slot.wm}}; white-space: pre; text-align: center; color: {{slot.textColor}}; text-shadow: {{slot.shadow}}; font-family: {{slot.font}}; font-size: {{slot.size}}px; font-weight: {{slot.weight}}; font-style: {{slot.fstyle}}; letter-spacing: {{slot.ls}}; line-height: {{slot.lh}}">{{slot.name}}</span>
+      </div>
+    </sc-for>
+    <div style="position: absolute; left: 366px; top: 80px; width: 28px; height: 300px; transform-origin: 50% 100%; transform: rotate({{needleDeg}}deg); filter: drop-shadow(0 2px 2.5px rgba(0,0,0,0.4))">
+      <svg aria-hidden="true" width="28" height="300" viewBox="0 0 28 300">
+        <defs>
+          <linearGradient id="stcHairH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E0B09"></stop><stop offset="0.55" stop-color="#1D1A16"></stop><stop offset="0.8" stop-color="#6B5E4E"></stop><stop offset="1" stop-color="#E9E0CB"></stop></linearGradient>
+          <linearGradient id="stcLacquer" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4E1A12"></stop><stop offset="0.45" stop-color="#9A3626"></stop><stop offset="1" stop-color="#4E1A12"></stop></linearGradient>
+        </defs>
+        <rect x="8" y="96" width="12" height="204" rx="5" fill="url(#stcLacquer)"></rect>
+        <rect x="7.5" y="126" width="13" height="3" fill="#C9A44C"></rect>
+        <rect x="7.5" y="160" width="13" height="3" fill="#C9A44C"></rect>
+        <rect x="6.5" y="84" width="15" height="13" rx="2" fill="#C9A44C"></rect>
+        <rect x="6.5" y="88" width="15" height="2" fill="#8A6A28"></rect>
+        <path d="M7 86C4.6 62 8 32 14 0C20 32 23.4 62 21 86Z" fill="url(#stcHairH)"></path>
+        <path d="M11 82C10.4 62 11.6 40 13.4 20M16.6 82C17.2 64 16.4 44 14.8 26" fill="none" stroke="rgba(233,224,203,0.35)" stroke-width="0.8" stroke-linecap="round"></path>
+      </svg>
+    </div>
+    <div style="position: absolute; left: 370px; top: 56px; width: 20px; height: 324px; transform-origin: 50% 100%; transform: rotate({{minDeg}}deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35))">
+      <svg aria-hidden="true" width="20" height="324" viewBox="0 0 20 324">
+        <defs>
+          <linearGradient id="stcHairM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E0B09"></stop><stop offset="0.6" stop-color="#1D1A16"></stop><stop offset="0.85" stop-color="#7A6B58"></stop><stop offset="1" stop-color="#EDE5D2"></stop></linearGradient>
+          <linearGradient id="stcBamboo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8C6A3C"></stop><stop offset="0.45" stop-color="#D9B984"></stop><stop offset="1" stop-color="#8C6A3C"></stop></linearGradient>
+        </defs>
+        <rect x="6.5" y="76" width="7" height="248" rx="3" fill="url(#stcBamboo)"></rect>
+        <path d="M6.5 128h7M6.5 186h7" stroke="#6E5230" stroke-width="1.6"></path>
+        <rect x="5.5" y="68" width="9" height="9" rx="1.5" fill="#2B241E"></rect>
+        <rect x="5.5" y="71" width="9" height="1.6" fill="#C9A44C"></rect>
+        <path d="M5.6 70C4.4 50 6.6 26 10 0C13.4 26 15.6 50 14.4 70Z" fill="url(#stcHairM)"></path>
+      </svg>
+    </div>
+    <sc-if value="{{showSeconds}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: 374px; top: 42px; width: 12px; height: 338px; transform-origin: 50% 100%; transform: rotate({{secDeg}}deg); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.35))">
+        <svg aria-hidden="true" width="12" height="338" viewBox="0 0 12 338">
+          <defs><linearGradient id="stcHairS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A1A14"></stop><stop offset="0.6" stop-color="#B8322A"></stop><stop offset="1" stop-color="#F0D9C8"></stop></linearGradient></defs>
+          <rect x="5" y="40" width="2" height="298" rx="1" fill="#B8322A"></rect>
+          <rect x="3.6" y="34" width="4.8" height="7" rx="1" fill="#C9A44C"></rect>
+          <path d="M3.6 36C3 24 4.4 12 6 0C7.6 12 9 24 8.4 36Z" fill="url(#stcHairS)"></path>
+        </svg>
+      </div>
+    </sc-if>
+    <div style="position: absolute; left: 248px; top: 248px; width: 264px; height: 264px; border-radius: 50%; background: #1D1A16"></div>
+    <div style="position: absolute; left: 252px; top: 252px; width: 256px; height: 256px; border-radius: 50%; background: #FBF7EF"></div>
+    <div style="position: absolute; left: 262px; top: 262px; width: 236px; height: 236px; border-radius: 50%; background: #1D1A16"></div>
+    <div style="position: absolute; left: 264px; top: 264px; width: 232px; height: 232px; border-radius: 50%; background: #FBF7EF; color: #1D1A16; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center">
+      <div style="font-family: {{hexLabelFont}}; font-size: {{hexLabelSize}}px; font-style: {{hexLabelStyle}}; font-weight: {{medWeight}}; letter-spacing: 0.06em">{{t.hexLabel}}</div>
+      <span style="margin-top: 2px"><span aria-hidden="true" style="display: block; width: {{L.cSeal}}px; height: {{L.cSeal}}px; border-radius: 50%; overflow: hidden; background: {{cur.badge.bg}}; box-shadow: 0 2px 5px rgba(0,0,0,0.16); flex-shrink: 0"><svg width="100%" height="100%" viewBox="-4.5 -4.5 33 33" style="display: block"><path d="{{cur.icon}}" fill="none" stroke="#1E1E1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>
+      <div style="font-family: {{cnFont}}; font-size: {{medSize}}px; font-weight: {{medWeight}}; line-height: 1.05; max-width: {{L.cNameW}}px; color: #1D1A16">{{curName}}</div>
+      <div style="width: 36px; height: 2px; background: {{cur.c}}; margin: 4px 0"></div>
+      <div style="font-family: 'Inter', sans-serif; font-size: {{L.cTime}}px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.04em">{{hourTag}} · {{hhmm}}</div>
+    </div>
+  </div>
+  </div>
+
+  <div style="grid-area: msg; align-self: center; display: flex; flex-direction: column; align-items: {{L.msgAlign}}; gap: 8px; text-align: {{L.msgText}}; padding: 0 {{L.msgPad}}px">
+    <p style="margin: 0; font-family: {{cnFont}}; font-size: {{msgSize}}px; font-weight: {{msgWeight}}; letter-spacing: 0.02em; line-height: 1.35; white-space: pre-line">{{msg}}</p>
+    <sc-if value="{{hasPlan}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 6px 0 0; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid {{line}}">{{t.nowPlan}}{{nowPlan}}</p>
+    </sc-if>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: {{L.msgAlign}}; gap: 10px; margin-top: 8px; font-size: {{L.ctrlFont}}px">
+      <button type="button" onClick="{{toggleMusic}}" aria-pressed="{{musicOn}}" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{fg}}; background: {{musicBg}}; color: {{musicFg}}; display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: {{L.ctrlFont}}px; font-weight: 600; cursor: pointer; white-space: nowrap">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{musicIcon}}"></path></svg>
+        <span>{{musicLabel}}</span>
+      </button>
+      <span style="opacity: 0.85">{{dragHint}}</span>
+      <sc-if value="{{notLive}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{goLive}}" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; font-family: inherit; font-size: {{L.ctrlFont}}px; font-weight: 600; cursor: pointer">{{t.live}}</button>
+      </sc-if>
+    </div>
+  </div>
+
+  <nav aria-label="Main" style="grid-area: nav; align-self: end; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: {{L.navGap}}px; padding: 0 10px">
+    <button type="button" onClick="{{goSchedule}}" style="height: {{L.navH}}px; border-radius: 999px; border: none; background: {{fg}}; color: {{bg}}; display: flex; align-items: center; justify-content: center; gap: {{L.navIconGap}}px; padding: 0 {{L.navPad}}px; box-sizing: border-box; min-width: 0; white-space: nowrap; font-family: inherit; font-size: {{L.navFont}}px; font-weight: 600; cursor: pointer">
+      <svg aria-hidden="true" width="{{L.navIcon}}" height="{{L.navIcon}}" style="flex-shrink: 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"></rect><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M7.5 17h6"></path></svg>
+      <span>{{t.schedule}}</span>
+    </button>
+    <button type="button" onClick="{{goFriends}}" style="height: {{L.navH}}px; border-radius: 999px; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; display: flex; align-items: center; justify-content: center; gap: {{L.navIconGap}}px; padding: 0 {{L.navPad}}px; box-sizing: border-box; min-width: 0; white-space: nowrap; font-family: inherit; font-size: {{L.navFont}}px; font-weight: 600; cursor: pointer">
+      <svg aria-hidden="true" width="{{L.navIcon}}" height="{{L.navIcon}}" style="flex-shrink: 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><circle cx="17" cy="9" r="2.6"></circle><path d="M16.5 14.2c2.9.2 5 2.3 5 5.3"></path></svg>
+      <span>{{t.friends}}</span>
+    </button>
+  </nav>
+</div>
+</sc-if>
+
+<sc-if value="{{isSchedule}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; height: {{H}}px; box-sizing: border-box; padding: {{L.subPad}}; display: flex; flex-direction: column; gap: 20px">
+  <header style="display: flex; align-items: center; gap: 16px">
+    <button type="button" onClick="{{goHome}}" aria-label="{{t.back}}" style="width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-family: {{cnFont}}; font-size: {{L.subTitle}}px; font-weight: 700">{{t.schedule}}</h1>
+      <p style="margin: 0; font-size: {{fs.sub}}px; opacity: 0.85">{{t.scheduleSub}}</p>
+    </div>
+    <div role="group" aria-label="{{t.langLabel}}" style="display: flex; padding: 3px; border-radius: 999px; border: 1.5px solid {{fg}}; flex-shrink: 0">
+      <button type="button" onClick="{{setZh}}" aria-pressed="{{isZh}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{zhBg}}; color: {{zhFg}}; font-family: {{cnFont}}; font-size: 14px; font-weight: 600; cursor: pointer">中文</button>
+      <button type="button" onClick="{{setEn}}" aria-pressed="{{isEn}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{enBg}}; color: {{enFg}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">EN</button>
+    </div>
+  </header>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+    <sc-for list="{{periods}}" as="pd" hint-placeholder-count="4">
+      <section style="border-radius: 18px; background: {{face}}; border: {{pd.border}}; overflow: hidden; flex-shrink: 0">
+        <button type="button" onClick="{{pd.toggle}}" aria-expanded="{{pd.open}}" style="width: 100%; min-height: 64px; display: flex; align-items: center; gap: 14px; padding: 10px 18px; border: none; background: transparent; color: {{fg}}; font-family: inherit; text-align: left; cursor: pointer">
+          <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 7px; background: #B8322A; color: #FBF3E4; box-shadow: inset 0 0 0 2px #B8322A, inset 0 0 0 3.5px rgba(251,243,228,0.85); display: flex; align-items: center; justify-content: center; font-family: 'Ma Shan Zheng', 'Noto Serif SC', serif; font-size: 24px; flex-shrink: 0">{{pd.glyph}}</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-family: {{cnFont}}; font-size: {{fs.term}}px; font-weight: {{medWeight}}">{{pd.name}}</span>
+            <span style="font-size: {{fs.meta}}px; opacity: 0.85; font-variant-numeric: tabular-nums">{{pd.range}}</span>
+          </span>
+          <sc-if value="{{pd.isNow}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: {{fs.meta}}px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: {{fg}}; color: {{bg}}">{{t.now}}</span>
+          </sc-if>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate({{pd.chevron}}deg); transition: transform 0.2s; flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+        <sc-if value="{{pd.open}}" hint-placeholder-val="{{ false }}">
+          <div style="margin: 0 14px 12px; padding: 12px 14px; border-radius: 14px; background: {{pd.tipBg}}; display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>
+            <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: {{fs.meta}}px; font-weight: 700">{{t.tipTitle}}</span>
+              <span style="font-size: {{fs.status}}px; line-height: 1.5">{{pd.tip}}</span>
+            </div>
+            <button type="button" onClick="{{pd.fill}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; font-family: inherit; font-size: {{fs.meta}}px; font-weight: 600; cursor: pointer; white-space: nowrap; align-self: center">{{t.useTips}}</button>
+          </div>
+          <div style="display: grid; grid-template-columns: {{L.pCols}}; grid-auto-rows: 64px; gap: 10px 12px; padding: 0 14px 14px">
+            <sc-for list="{{pd.rows}}" as="item" hint-placeholder-count="6">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 0 12px; box-sizing: border-box; border-radius: 16px; background: {{face}}; border: {{item.border}}">
+                <span aria-hidden="true" style="display: block; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: {{item.b.bg}}; box-shadow: 0 2px 5px rgba(0,0,0,0.16); flex-shrink: 0"><svg width="100%" height="100%" viewBox="-4.5 -4.5 33 33" style="display: block"><path d="{{item.icon}}" fill="none" stroke="#1E1E1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+                <div style="width: {{L.nameW}}px; flex-shrink: 0; display: flex; flex-direction: column; gap: 1px">
+                  <span style="font-family: 'Inter', sans-serif; font-size: {{fs.meta}}px; font-weight: 600; font-variant-numeric: tabular-nums">{{item.num}}:00</span>
+                  <span style="font-family: {{item.font}}; font-size: {{item.size}}px; font-weight: 600; line-height: 1.2">{{item.name}}</span>
+                </div>
+                <input type="text" value="{{item.text}}" onChange="{{item.onEdit}}" aria-label="{{item.label}}" placeholder="{{item.hint}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid {{line}}; background: {{face}}; color: {{fg}}; font-family: inherit; font-size: 14px">
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFriends}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; height: {{H}}px; box-sizing: border-box; padding: {{L.subPad}}; display: flex; flex-direction: column; gap: {{L.subGap}}px">
+  <header style="display: flex; align-items: center; gap: 16px">
+    <button type="button" onClick="{{goHome}}" aria-label="{{t.back}}" style="width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-family: {{cnFont}}; font-size: {{L.subTitle}}px; font-weight: 700">{{t.friends}}</h1>
+      <p style="margin: 0; font-size: {{fs.sub}}px; opacity: 0.85">{{t.friendsSub}}</p>
+    </div>
+    <div role="group" aria-label="{{t.langLabel}}" style="display: flex; padding: 3px; border-radius: 999px; border: 1.5px solid {{fg}}; flex-shrink: 0">
+      <button type="button" onClick="{{setZh}}" aria-pressed="{{isZh}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{zhBg}}; color: {{zhFg}}; font-family: {{cnFont}}; font-size: 14px; font-weight: 600; cursor: pointer">中文</button>
+      <button type="button" onClick="{{setEn}}" aria-pressed="{{isEn}}" style="height: 40px; min-width: 60px; padding: 0 12px; border-radius: 999px; border: none; background: {{enBg}}; color: {{enFg}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">EN</button>
+    </div>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 16px 20px; border-radius: 20px; background: {{cur.c}}; color: {{curText}}">
+    <span style="font-size: {{fs.sub}}px; font-weight: 600">{{t.you}}</span>
+    <span style="font-family: {{cnFont}}; font-size: {{fs.term}}px; font-weight: 700">{{youTerm}}</span>
+    <span style="margin-left: auto; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums">{{hhmm}}</span>
+  </div>
+  <sc-if value="{{notInChat}}" hint-placeholder-val="{{ true }}">
+  <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px">
+    <sc-for list="{{friends}}" as="f" hint-placeholder-count="5">
+      <article style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: {{L.cardPad}}; border-radius: 20px; background: {{face}}; border: 1px solid {{line}}">
+        <div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: {{f.c}}; color: {{f.numColor}}; display: flex; align-items: center; justify-content: center; font-family: {{cnFont}}; font-size: 22px; font-weight: 700; flex-shrink: 0">{{f.initial}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+            <span style="font-size: {{fs.name}}px; font-weight: 600">{{f.name}}</span>
+            <span style="font-size: {{fs.meta}}px; opacity: 0.85">{{f.city}} · {{f.time}}</span>
+          </div>
+          <div style="font-size: {{fs.status}}px">{{f.status}}</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto">
+          <span aria-hidden="true" style="display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: {{f.b.bg}}; box-shadow: 0 2px 5px rgba(0,0,0,0.16); flex-shrink: 0"><svg width="100%" height="100%" viewBox="-4.5 -4.5 33 33" style="display: block"><path d="{{f.icon}}" fill="none" stroke="#1E1E1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span style="font-family: {{cnFont}}; font-size: {{fs.term}}px; font-weight: 600">{{f.term}}</span>
+        </div>
+        <button type="button" onClick="{{f.openChat}}" aria-label="{{f.chatLabel}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: {{fs.meta}}px; font-weight: 600; cursor: pointer; flex-shrink: 0">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path><path d="M8 9.5h8M8 12.5h5"></path></svg>
+          <span>{{t.chat}}</span>
+          <sc-if value="{{f.hasUnread}}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: #B8322A"></span></sc-if>
+        </button>
+      </article>
+    </sc-for>
+  </div>
+  </sc-if>
+  <sc-if value="{{inChat}}" hint-placeholder-val="{{ false }}">
+  <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: {{face}}; border: 1px solid {{line}}; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid {{line}}">
+      <button type="button" onClick="{{closeChat}}" aria-label="{{t.backToFriends}}" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid {{fg}}; background: transparent; color: {{fg}}; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <div aria-hidden="true" style="width: 46px; height: 46px; border-radius: 50%; background: {{chat.c}}; color: {{chat.numColor}}; display: flex; align-items: center; justify-content: center; font-family: {{cnFont}}; font-size: 20px; font-weight: 700; flex-shrink: 0">{{chat.initial}}</div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: {{fs.name}}px; font-weight: 700">{{chat.name}}</span>
+        <span style="font-size: {{fs.meta}}px; opacity: 0.85">{{chat.city}} · {{chat.time}} · {{chat.term}}</span>
+      </div>
+    </div>
+    <div role="log" aria-live="polite" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 10px; padding: 16px">
+      <sc-if value="{{chat.typing}}" hint-placeholder-val="{{ false }}">
+        <div style="align-self: flex-start; padding: 8px 14px; border-radius: 16px; background: {{bg}}; border: 1px solid {{line}}; font-size: {{fs.meta}}px; opacity: 0.85">{{t.typing}}</div>
+      </sc-if>
+      <sc-for list="{{chat.msgs}}" as="mg" hint-placeholder-count="3">
+        <div style="align-self: {{mg.align}}; max-width: 78%; padding: 10px 14px; border-radius: {{mg.radius}}; background: {{mg.bg}}; color: {{mg.fg}}; border: {{mg.border}}; font-size: {{fs.status}}px; line-height: 1.45; overflow-wrap: anywhere">
+          <span style="white-space: pre-wrap">{{mg.text}}</span>
+          <div style="font-size: 11px; opacity: 0.75; margin-top: 4px; text-align: right; font-variant-numeric: tabular-nums">{{mg.time}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid {{line}}">
+      <input type="text" value="{{draft}}" onChange="{{onDraft}}" onKeyDown="{{onDraftKey}}" aria-label="{{t.msgLabel}}" placeholder="{{t.msgPlaceholder}}" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 999px; border: 1px solid {{line}}; background: {{bg}}; color: {{fg}}; font-family: inherit; font-size: {{fs.status}}px">
+      <button type="button" onClick="{{sendMsg}}" aria-label="{{t.send}}" style="height: 48px; padding: 0 18px; border-radius: 999px; border: none; background: #B8322A; color: #FBF3E4; display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: {{fs.meta}}px; font-weight: 700; cursor: pointer; flex-shrink: 0">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"></path></svg>
+        <span>{{t.send}}</span>
+      </button>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{tr.show}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; pointer-events: none; overflow: hidden; z-index: 20">
+  <div data-trveil="{{tr.key}}" style="position: absolute; left: 0; top: 0; width: {{W}}px; height: {{H}}px; background: {{tr.veil}}; opacity: 0"></div>
+  <sc-for list="{{tr.sprites}}" as="sp" hint-placeholder-count="12">
+    <svg data-trs="{{sp.gid}}" width="{{sp.size}}" height="{{sp.size}}" viewBox="0 0 24 24" style="position: absolute; left: 0; top: 0; overflow: visible; opacity: 0; filter: {{sp.shadow}}; transform-origin: {{sp.origin}}; transform: translate({{sp.x}}px, {{sp.y}}px) rotate({{sp.r}}deg) scale({{sp.sc}}) scaleX({{sp.flip}})">
+      <defs><linearGradient id="{{sp.gid}}" x1="{{sp.gx1}}" y1="0" x2="{{sp.gx2}}" y2="1"><stop offset="0" stop-color="{{sp.c1}}"></stop><stop offset="{{sp.mo}}" stop-color="{{sp.cm}}"></stop><stop offset="1" stop-color="{{sp.c2}}"></stop></linearGradient></defs>
+      <path d="{{sp.d}}" fill="{{sp.fill}}" stroke="{{sp.stroke}}" stroke-width="{{sp.sw}}" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="{{sp.d2}}" fill="{{sp.fill2}}"></path>
+      <path d="{{sp.d3}}" fill="none" stroke="{{sp.stroke3}}" stroke-width="{{sp.sw3}}" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="{{sp.d4}}" fill="{{sp.fill4}}"></path>
+      <path d="{{sp.d5}}" fill="{{sp.fill5}}"></path>
+    </svg>
+  </sc-for>
+</div>
+</sc-if>
+</div>
+</template>
+<script src="js/runtime.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
