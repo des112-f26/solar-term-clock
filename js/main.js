@@ -10,20 +10,53 @@
   var BASE = { mobile: [390, 844], tablet: [820, 1180], desktop: [1440, 900] };
   var params = new URLSearchParams(location.search);
 
-  // Scale so the layout's design size fits, then grow the canvas in the other direction so it covers
-  // the whole window exactly: no bands, no scrolling, at any size or shape.
+  // Opened from the home-screen icon, the page runs full screen under the status bar and home bar.
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+
+  // The phone's safe-area insets (status bar at the top, home bar at the bottom), read through a probe.
+  var probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+    'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(probe);
+  function insets() {
+    var s = getComputedStyle(probe);
+    return { top: parseFloat(s.paddingTop) || 0, bottom: parseFloat(s.paddingBottom) || 0 };
+  }
+
+  // The full height to fill. iPhones in home-screen mode report a height that leaves out the status bar,
+  // even though the page starts under it, which leaves a band at the bottom; use the screen height there.
+  function fullHeight() {
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    if (standalone && window.screen) {
+      var portrait = (window.innerHeight || 0) >= (window.innerWidth || 0);
+      var sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      if (sh > h) h = sh;
+    }
+    return h;
+  }
+
+  // Scale so the layout's design size fits inside the safe area, then grow the canvas in the other
+  // direction so it covers that area exactly: no bands, no scrolling, at any size or shape. The space
+  // under the status bar and home bar shows the sky behind the clock.
   function layout() {
     var w = window.innerWidth || document.documentElement.clientWidth;
-    // the stage's own size is the real visible area, including when a phone browser's toolbar shrinks
-    var h = stage.clientHeight || window.innerHeight || document.documentElement.clientHeight;
+    var full = fullHeight();
+    var ins = insets();
+    var h = Math.max(200, full - ins.top - ins.bottom);
     var device = params.get('device') || (w < 600 ? 'mobile' : w / h >= 1.15 ? 'desktop' : 'tablet');
     if (!BASE[device]) device = 'tablet';
     var scale = Math.min(w / BASE[device][0], h / BASE[device][1]);
-    return { device: device, W: Math.ceil(w / scale), H: Math.ceil(h / scale), scale: scale };
+    return { device: device, W: Math.ceil(w / scale), H: Math.ceil(h / scale), scale: scale, full: full, top: ins.top };
   }
 
   var current = layout();
   function applyScale() {
+    // in home-screen mode, size the stage to the whole screen ourselves rather than trust the reported height
+    stage.style.height = standalone ? current.full + 'px' : '';
+    stage.style.bottom = standalone ? 'auto' : '';
+    app.style.top = current.top + 'px';
     app.style.width = current.W + 'px';
     app.style.height = current.H + 'px';
     app.style.transform = 'scale(' + current.scale + ')';
@@ -63,7 +96,8 @@
     clearTimeout(t);
     t = setTimeout(function () {
       var next = layout();
-      if (next.W === current.W && next.H === current.H && next.device === current.device) return;
+      if (next.W === current.W && next.H === current.H && next.device === current.device &&
+        next.full === current.full && next.top === current.top) return;
       current = next; applyScale(); view.refresh(); syncBackground();
     }, 80);
   }
