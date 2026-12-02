@@ -24,11 +24,39 @@ class Component extends DCLogic {
   // ---- Solar-term music: generated live with Web Audio ----
   // Each season uses a traditional pentatonic mode (冬 羽, 春 宫, 夏 徵, 秋 商) played on a plucked,
   // zither-like voice over a soft drone; each of the 24 terms gets its own melody, key and pace.
+  // iPhones mute Web Audio when the ring/silent switch is on. Asking for "playback" audio (iOS 17+), and
+  // on older iPhones playing a silent looping <audio> on the same tap, makes the music play like media.
+  musicUnlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+    if (!this.silentEl) {
+      const rate = 8000, n = rate / 2, bytes = new Uint8Array(44 + n), dv = new DataView(bytes.buffer);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) bytes[o + i] = s.charCodeAt(i); };
+      str(0, 'RIFF'); dv.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, rate, true); dv.setUint32(28, rate, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+      str(36, 'data'); dv.setUint32(40, n, true); bytes.fill(128, 44);
+      const el = document.createElement('audio');
+      el.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      el.loop = true; el.setAttribute('playsinline', ''); el.setAttribute('x-webkit-airplay', 'deny');
+      this.silentEl = el;
+    }
+    const p = this.silentEl.play(); if (p && p.catch) p.catch(() => {});
+  }
+
+  musicResume() {
+    if (!this.state.music || !this.ac) return;
+    if (this.ac.state !== 'running') { const p = this.ac.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (this.silentEl && this.silentEl.paused) { const q = this.silentEl.play(); if (q && q.catch) q.catch(() => {}); }
+  }
+
   musicSetup() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     if (this.ac) return true;
     const ac = new AC();
+    // iOS can pause the sound when the app goes to the background or a call comes in; pick it back up
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.musicResume(); });
+    ['touchend', 'click'].forEach((ev) => document.addEventListener(ev, () => this.musicResume(), true));
     const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
     const conv = ac.createConvolver();
     const len = Math.floor(ac.sampleRate * 3);
@@ -99,11 +127,13 @@ class Component extends DCLogic {
     if (this.state.music) {
       clearInterval(this.musicTimer);
       if (this.ac) { this.master.gain.setTargetAtTime(0, this.ac.currentTime, 0.4); }
+      if (this.silentEl) this.silentEl.pause();
       this.setState({ music: false });
       return;
     }
+    this.musicUnlock();
     if (!this.musicSetup()) return;
-    this.ac.resume();
+    { const p = this.ac.resume(); if (p && p.catch) p.catch(() => {}); }
     this.master.gain.cancelScheduledValues(this.ac.currentTime);
     this.master.gain.setTargetAtTime(0.35, this.ac.currentTime, 0.8);
     this.nextT = this.ac.currentTime + 0.15; this.step = 0;
