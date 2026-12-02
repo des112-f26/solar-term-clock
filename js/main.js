@@ -76,9 +76,14 @@
   function syncBackground() {
     var root = app.firstElementChild;
     if (!root) return;
-    var sky = root.style.background || '';
+    // The visible sky is the glow layer drawn over the base gradient; use that layer when it's there,
+    // so the backdrop around the clock looks exactly like the clock's own edges.
+    var glow = root.querySelector('div[aria-hidden="true"] > div');
+    var sky = (glow && glow.style.background) || root.style.background || '';
     stage.style.background = sky;
     var colours = sky.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi);
+    // the outermost colour of the last (base) layer is the colour at the screen's edges
+    if (colours && colours.length) colours = colours.filter(function (c) { return !/rgba\([^)]*,\s*0(\.0+)?\)/.test(c); });
     if (colours && colours.length) {
       var bottom = colours[colours.length - 1];
       document.documentElement.style.backgroundColor = bottom;
@@ -90,6 +95,27 @@
   }
   syncBackground();
   setInterval(syncBackground, 2000);
+
+  // Add ?debug=1 to the address to show the screen measurements on the page, for fixing layout on phones.
+  if (params.get('debug') === '1') {
+    var box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;top:50%;z-index:99999;margin:0;padding:10px 12px;' +
+      'background:rgba(0,0,0,0.82);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;border-radius:10px;' +
+      'white-space:pre-wrap;pointer-events:none';
+    document.body.appendChild(box);
+    var show = function () {
+      var vv = window.visualViewport, s = stage.getBoundingClientRect(), a = app.getBoundingClientRect(), ins = insets();
+      var dm = ['fullscreen', 'standalone', 'minimal-ui', 'browser'].filter(function (m) {
+        return window.matchMedia && window.matchMedia('(display-mode: ' + m + ')').matches; })[0] || '?';
+      box.textContent = 'version 20261201d\n' +
+        'standalone: ' + standalone + ' (navigator ' + window.navigator.standalone + ', mode ' + dm + ')\n' +
+        'window: ' + window.innerWidth + ' x ' + window.innerHeight + '   screen: ' + screen.width + ' x ' + screen.height + '\n' +
+        'visualViewport: ' + (vv ? Math.round(vv.width) + ' x ' + Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) : 'none') + '\n' +
+        'html: ' + document.documentElement.clientHeight + '   safe top/bottom: ' + ins.top + ' / ' + ins.bottom + '\n' +
+        'stage: top ' + Math.round(s.top) + ' bottom ' + Math.round(s.bottom) + '   clock: top ' + Math.round(a.top) + ' bottom ' + Math.round(a.bottom);
+    };
+    show(); setInterval(show, 1000);
+  }
 
   var t = null;
   function refit() {

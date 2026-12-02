@@ -1120,7 +1120,11 @@ class Component extends DCLogic {
       dragKey: (e) => { const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 15 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -15 : 0; if (!step) return; e.preventDefault(); this.setState({ manual: (this.currentMinutes() + step + 1440) % 1440, playing: false }); },
       onScrub: (e) => { clearInterval(this.playTimer); this.setState({ playing: false, manual: Number(e.target.value) }); },
       baseWeight: zh ? 400 : 600, msgWeight: zh ? 600 : 700,
-      fs: zh ? { sub: 14, term: 20, name: 18, meta: 13, status: 15 } : { sub: 17, term: 24, name: 21, meta: 16, status: 18 },
+      fs: zh ? { sub: 14, term: 20, name: 18, meta: 13, status: 15 } : { sub: mobile ? 15 : 17, term: 24, name: 21, meta: 16, status: 18 },
+      // friend rows: one compact horizontal line each
+      fr: mobile
+        ? { pad: '10px 12px', gap: 10, av: 40, avFont: 17, name: 16, meta: 13, icon: 20, term: zh ? 15 : 14, btn: 40, btnPad: 0, chatText: false }
+        : { pad: '12px 18px', gap: 14, av: 48, avFont: 20, name: zh ? 17 : 19, meta: zh ? 13 : 14, icon: 26, term: zh ? 18 : 19, btn: 42, btnPad: 14, chatText: true },
       wm: (() => {
         // A faint ink painting of the current solar term in the background, with its name in large calligraphy and a seal
         const P = { desktop: { x: L.W - 470, y: L.H - 500, size: 440, cx: 8, cy: L.H / 2 - 80, csize: 52 },
