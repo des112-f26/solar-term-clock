@@ -50,6 +50,9 @@
       var bottom = colours[colours.length - 1];
       document.documentElement.style.backgroundColor = bottom;
       document.body.style.backgroundColor = bottom;
+      // phone browsers paint the strip behind their bottom toolbar and home bar with theme-color
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && meta.getAttribute('content') !== bottom) meta.setAttribute('content', bottom);
     }
   }
   syncBackground();
