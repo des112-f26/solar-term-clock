@@ -1,10 +1,10 @@
 /* 二十四节气钟 Solar Term Clock — page shell. The clock itself is styled inline by its template. */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; }
-body { background: #1b2340; overflow: hidden; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { background: #1b2340; transition: background-color 1.2s linear; }
+body { -webkit-text-size-adjust: 100%; }
 #stage {
   position: fixed; inset: 0;
-  height: 100vh; height: 100dvh;
   display: flex; align-items: center; justify-content: center;
   overflow: hidden;
   transition: background 1.2s linear;
